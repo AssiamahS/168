@@ -58,6 +58,8 @@
   let S = load();
   const ui = { tab: 'day', date: today(), jump: true };
   let installEvt = null;
+  /* Set when the page runs inside the iPhone app, which handles files and the clipboard itself. */
+  const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.native;
 
   function save() {
     try {
@@ -546,7 +548,7 @@
   }
 
   function settingsDlg() {
-    const install = installEvt
+    const install = native ? '' : installEvt
       ? '<button type="button" class="btn pri wide" data-act="install">Install 168 on this device</button>'
       : '<p class="hint">To install on iPhone: open this page in Safari, tap Share, then “Add to Home Screen”. On Android or desktop Chrome: browser menu, then “Install app”.</p>';
     openDlg(`<form data-form="settings">
@@ -563,6 +565,7 @@
   }
 
   function download(name, text, type) {
+    if (native) return native.postMessage({ kind: 'file', name, text });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type }));
     a.download = name;
@@ -573,6 +576,7 @@
   }
 
   async function copyText(text) {
+    if (native) return native.postMessage({ kind: 'copy', text });
     try {
       await navigator.clipboard.writeText(text);
     } catch (e) {
